@@ -1,6 +1,7 @@
 "use strict";
 
 const TABLE = "minato_fixture_marker";
+const QUERY_TIMEOUT_MILLISECONDS = 5000;
 
 function createDatabase(connectionString = process.env.DATABASE_URL, poolConstructor = null) {
   if (typeof connectionString !== "string" || connectionString.length === 0) {
@@ -14,17 +15,28 @@ function createDatabase(connectionString = process.env.DATABASE_URL, poolConstru
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 10000,
     max: 2,
-    query_timeout: 5000,
-    statement_timeout: 5000,
+    query_timeout: QUERY_TIMEOUT_MILLISECONDS,
+    statement_timeout: QUERY_TIMEOUT_MILLISECONDS,
   });
   pool.on("error", () => {
     console.error(JSON.stringify({ event: "database_pool_error" }));
   });
 
+  function execute(text, values) {
+    const query = {
+      query_timeout: QUERY_TIMEOUT_MILLISECONDS,
+      text,
+    };
+    if (values !== undefined) {
+      query.values = values;
+    }
+    return pool.query(query);
+  }
+
   let initialization;
   function initialize() {
     if (!initialization) {
-      initialization = pool.query(
+      initialization = execute(
         `CREATE TABLE IF NOT EXISTS ${TABLE} (` +
           "slot TEXT PRIMARY KEY, " +
           "marker_hash TEXT NOT NULL, " +
@@ -40,7 +52,7 @@ function createDatabase(connectionString = process.env.DATABASE_URL, poolConstru
   return {
     async writeMarkerHash(markerHash) {
       await initialize();
-      await pool.query(
+      await execute(
         `INSERT INTO ${TABLE} (slot, marker_hash, updated_at) ` +
           "VALUES ('current', $1, NOW()) " +
           "ON CONFLICT (slot) DO UPDATE " +
@@ -51,7 +63,7 @@ function createDatabase(connectionString = process.env.DATABASE_URL, poolConstru
 
     async readMarkerHash() {
       await initialize();
-      const result = await pool.query(
+      const result = await execute(
         `SELECT marker_hash FROM ${TABLE} WHERE slot = 'current'`,
       );
       return result.rows.length === 1 ? result.rows[0].marker_hash : null;
@@ -63,4 +75,4 @@ function createDatabase(connectionString = process.env.DATABASE_URL, poolConstru
   };
 }
 
-module.exports = { createDatabase };
+module.exports = { QUERY_TIMEOUT_MILLISECONDS, createDatabase };

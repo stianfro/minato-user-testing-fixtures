@@ -10,7 +10,20 @@ class StrictParser(HTMLParser):
         raise ValueError(message)
 
 
-index = Path("fixtures/static/public/index.html")
+public_directory = Path("fixtures/static/public")
+expected_endpoint_files = ["healthz", "index.html", "version"]
+actual_endpoint_files = sorted(
+    path.relative_to(public_directory).as_posix()
+    for path in public_directory.rglob("*")
+    if path.is_file()
+)
+if actual_endpoint_files != expected_endpoint_files:
+    raise SystemExit(
+        "static endpoint files are invalid: "
+        f"expected {expected_endpoint_files}, got {actual_endpoint_files}"
+    )
+
+index = public_directory / "index.html"
 text = index.read_text(encoding="utf-8")
 parser = StrictParser()
 parser.feed(text)
@@ -23,8 +36,8 @@ if missing:
 
 print("static index is valid")
 
-health = json.loads(Path("fixtures/static/public/healthz").read_text(encoding="utf-8"))
-version = json.loads(Path("fixtures/static/public/version").read_text(encoding="utf-8"))
+health = json.loads((public_directory / "healthz").read_text(encoding="utf-8"))
+version = json.loads((public_directory / "version").read_text(encoding="utf-8"))
 if health != {"status": "ok"}:
     raise SystemExit("static health response is invalid")
 if version != {"runtime": "static", "version": "static-v1"}:
@@ -45,12 +58,11 @@ descriptor_result = subprocess.run(
 )
 descriptor = json.loads(descriptor_result.stdout)
 build_environment = descriptor["io"]["buildpacks"]["build"]["env"]
-actual_environment = {item["name"]: item["value"] for item in build_environment}
-expected_environment = {
-    "BP_WEB_SERVER": "nginx",
-    "BP_WEB_SERVER_ROOT": "public",
-}
-if actual_environment != expected_environment:
+expected_environment = [
+    {"name": "BP_WEB_SERVER", "value": "nginx"},
+    {"name": "BP_WEB_SERVER_ROOT", "value": "public"},
+]
+if build_environment != expected_environment:
     raise SystemExit("static Buildpacks environment is invalid")
 
 if Path("fixtures/static/Staticfile").read_text(encoding="utf-8").strip() != "root: public":

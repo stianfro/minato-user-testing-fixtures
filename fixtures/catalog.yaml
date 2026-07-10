@@ -60,6 +60,10 @@ fixtures:
     builders:
       - static
     expected: success
+    routes:
+      - /
+      - /healthz
+      - /version
   - id: monorepo-web
     context: monorepo/services/web
     builders:
@@ -80,5 +84,6 @@ fixtures:
     context: failures/noisy
     builders:
       - node
-    expected: success
+    expected: build_failure
+    sentinel: "minato-noisy-failure: intentional bounded build failure"
     emittedBuildLines: 240

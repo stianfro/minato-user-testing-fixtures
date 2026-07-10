@@ -53,10 +53,10 @@ test-go:
     cd fixtures/go && go test ./...
 
 test-java:
-    if command -v mvn >/dev/null && java -version >/dev/null 2>&1; then cd fixtures/java && mvn --batch-mode --no-transfer-progress package && ../../scripts/smoke_process.sh java-v1 java -jar target/minato-java-builder-fixture-1.0.0.jar; elif [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then echo "Java and Maven are required in CI" >&2; exit 1; else echo "SKIP Java: Maven or Java is not installed"; fi
+    if command -v mvn >/dev/null && java -version >/dev/null 2>&1; then cd fixtures/java && mvn --batch-mode --no-transfer-progress package && ../../scripts/smoke_process.sh java-v1 java -jar target/minato-java-builder-fixture-1.0.0.jar; elif [[ "${CI:-false}" == "true" || "${REQUIRE_ALL_TOOLCHAINS:-false}" == "true" ]]; then echo "Java and Maven are required in CI" >&2; exit 1; else echo "SKIP Java: Maven or Java is not installed"; fi
 
 test-dotnet:
-    if command -v dotnet >/dev/null; then dotnet build fixtures/dotnet/Fixture.csproj --configuration Release --nologo && ./scripts/smoke_process.sh dotnet-v1 dotnet fixtures/dotnet/bin/Release/net8.0/Fixture.dll; elif [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then echo ".NET is required in CI" >&2; exit 1; else echo "SKIP .NET: dotnet is not installed"; fi
+    if command -v dotnet >/dev/null; then dotnet build fixtures/dotnet/Fixture.csproj --configuration Release --nologo && ./scripts/smoke_process.sh dotnet-v1 dotnet fixtures/dotnet/bin/Release/net8.0/Fixture.dll; elif [[ "${CI:-false}" == "true" || "${REQUIRE_ALL_TOOLCHAINS:-false}" == "true" ]]; then echo ".NET is required in CI" >&2; exit 1; else echo "SKIP .NET: dotnet is not installed"; fi
 
 test-static:
     python3 scripts/check_static.py
@@ -81,3 +81,13 @@ image-push version image:
     just image-smoke "{{version}}" "{{image}}"
     docker push "{{image}}:{{version}}"
     docker image inspect "{{image}}:{{version}}" | jq -r '.[0].RepoDigests[]'
+
+images-publish image:
+    just image-build v1 "{{image}}"
+    just image-build v2 "{{image}}"
+    just image-smoke v1 "{{image}}"
+    just image-smoke v2 "{{image}}"
+    docker push "{{image}}:v1"
+    docker push "{{image}}:v2"
+    docker image inspect "{{image}}:v1" | jq -r '.[0].RepoDigests[]'
+    docker image inspect "{{image}}:v2" | jq -r '.[0].RepoDigests[]'

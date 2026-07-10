@@ -17,13 +17,13 @@ This repository contains small, harmless applications used for black-box Minato 
 | `monorepo/services/web` | Node | Success | Valid nested context directory |
 | `failures/compile` | Go | Failure | Controlled compiler error |
 | `failures/no-detect` | Auto | Failure | Controlled detection error |
-| `failures/noisy` | Node | Success | Exactly 240 bounded build-log lines |
+| `failures/noisy` | Node | Failure | Exactly 240 bounded build-log lines, then a stable failure |
 
 All successful language fixtures answer `GET /healthz` and `GET /version`. They listen on the integer in `PORT`, defaulting to `8080`.
 
 ## Primary probe HTTP interface
 
-The primary probe returns JSON for every route except unknown paths. Request bodies are capped. Responses use fixed schemas, and the environment route exposes only three named keys.
+The primary probe returns JSON for every route except unknown paths. JSON bodies accepted by the marker-write route are capped at 2,048 bytes. Responses use fixed schemas, and the environment route exposes only three named keys.
 
 | Method and path | Result |
 | --- | --- |
@@ -80,14 +80,14 @@ just ci
 
 `just validate` parses every YAML file with `yq`. `just ci` tests every installed language toolchain. GitHub Actions installs Node, Python, Go, Java, Maven, and .NET before calling `just ci`, so all success fixtures compile there.
 
-The failure fixtures are intentionally excluded from normal compilation checks. Repository validation verifies their exact failure signals so an accidental repair is caught.
+The failure fixtures are intentionally excluded from normal compilation checks. Repository validation executes their exact failure paths and verifies the stable signals so an accidental repair is caught.
 
 ## Safety properties
 
 - No endpoint reflects arbitrary environment keys or request headers.
 - No endpoint returns secrets, credentials, database URLs, SQL errors, or marker plaintext.
-- Request bodies are limited to 2 KiB and marker values to 128 characters.
-- The noisy fixture emits a fixed 240 lines and then exits normally.
+- Marker-write JSON bodies are limited to 2,048 bytes and marker values to 128 characters.
+- The noisy fixture emits a fixed 240 lines and then fails with a stable sentinel.
 - Database work is limited to one table and one fixed row.
 - Logs contain only an event name, method, path, and status code.
 - There are no network callbacks, background jobs, or privileged operations.

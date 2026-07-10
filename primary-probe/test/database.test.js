@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 
-const { createDatabase } = require("../src/database");
+const { QUERY_TIMEOUT_MILLISECONDS, createDatabase } = require("../src/database");
 
 test("database adapter retries initialization and parameterizes marker writes", async () => {
   let pool;
@@ -22,20 +22,20 @@ test("database adapter retries initialization and parameterizes marker writes", 
       assert.equal(typeof handler, "function");
     }
 
-    async query(sql, parameters) {
-      this.calls.push({ sql, parameters });
-      if (sql.startsWith("CREATE TABLE")) {
+    async query(query) {
+      this.calls.push(query);
+      if (query.text.startsWith("CREATE TABLE")) {
         this.createAttempts += 1;
         if (this.createAttempts === 1) {
           throw new Error("transient fixture error");
         }
         return { rows: [] };
       }
-      if (sql.startsWith("INSERT INTO")) {
-        this.markerHash = parameters[0];
+      if (query.text.startsWith("INSERT INTO")) {
+        this.markerHash = query.values[0];
         return { rows: [] };
       }
-      if (sql.startsWith("SELECT marker_hash")) {
+      if (query.text.startsWith("SELECT marker_hash")) {
         return { rows: [{ marker_hash: this.markerHash }] };
       }
       throw new Error("unexpected query in test");
@@ -51,13 +51,17 @@ test("database adapter retries initialization and parameterizes marker writes", 
   await database.writeMarkerHash("second");
   assert.equal(pool.createAttempts, 2);
   assert.equal(pool.config.max, 2);
-  assert.equal(pool.config.query_timeout, 5000);
-  assert.equal(pool.config.statement_timeout, 5000);
+  assert.equal(pool.config.query_timeout, QUERY_TIMEOUT_MILLISECONDS);
+  assert.equal(pool.config.statement_timeout, QUERY_TIMEOUT_MILLISECONDS);
   assert.equal(await database.readMarkerHash(), "second");
 
-  const insert = pool.calls.find((call) => call.sql.startsWith("INSERT INTO"));
-  assert.deepEqual(insert.parameters, ["second"]);
-  assert.equal(insert.sql.includes("second"), false);
+  assert.equal(
+    pool.calls.every((call) => call.query_timeout === QUERY_TIMEOUT_MILLISECONDS),
+    true,
+  );
+  const insert = pool.calls.find((call) => call.text.startsWith("INSERT INTO"));
+  assert.deepEqual(insert.values, ["second"]);
+  assert.equal(insert.text.includes("second"), false);
 
   await database.close();
   assert.equal(pool.closed, true);

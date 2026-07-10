@@ -19,14 +19,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push v1
+      - name: Build and smoke all images before push
         env:
           IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
-        run: just image-push v1 "$IMAGE"
-      - name: Build and push v2
-        env:
-          IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
-        run: just image-push v2 "$IMAGE"
+        run: just images-publish "$IMAGE"
       - name: Record immutable image references
         env:
           IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
