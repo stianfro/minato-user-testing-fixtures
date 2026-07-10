@@ -1,0 +1,8 @@
+.cache/
+**/__pycache__/
+**/node_modules/
+**/bin/
+**/obj/
+**/target/
+*.pyc
+.DS_Store

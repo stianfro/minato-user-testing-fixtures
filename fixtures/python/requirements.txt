@@ -1,0 +1,1 @@
+# The fixture intentionally uses only the Python standard library.

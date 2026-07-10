@@ -1,0 +1,54 @@
+name: Publish probe images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push v1
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
+        run: just image-push v1 "$IMAGE"
+      - name: Build and push v2
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
+        run: just image-push v2 "$IMAGE"
+      - name: Record immutable image references
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/minato-user-testing-fixtures
+        run: |
+          mkdir -p image-digests
+          for version in v1 v2; do
+            docker image inspect "$IMAGE:$version" \
+              | jq --exit-status --raw-output --arg prefix "$IMAGE@" \
+                '.[0].RepoDigests[] | select(startswith($prefix))' \
+              > "image-digests/$version.txt"
+          done
+          {
+            echo "## Published fixture images"
+            echo
+            printf -- '- `%s`\n' "$(cat image-digests/v1.txt)"
+            printf -- '- `%s`\n' "$(cat image-digests/v2.txt)"
+            echo
+            echo "Set the GHCR package to public before a Minato campaign."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-digests
+          path: image-digests/*.txt
+          if-no-files-found: error
+          retention-days: 30

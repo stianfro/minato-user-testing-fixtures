@@ -1,0 +1,84 @@
+schemaVersion: 1
+fixtures:
+  - id: primary-probe
+    context: primary-probe
+    builders:
+      - node
+    expected: success
+    routes:
+      - /healthz
+      - /fixture-version
+      - /env-probe
+      - /custom-check
+      - /db/marker/write
+      - /db/marker/read
+      - /version
+      - /env
+      - /auth-check
+      - /db/marker
+    images:
+      - v1
+      - v2
+    databaseCompatible: true
+  - id: auto
+    context: fixtures/auto
+    builders:
+      - auto
+    expected: success
+  - id: node
+    context: fixtures/node
+    builders:
+      - auto
+      - node
+    expected: success
+  - id: python
+    context: fixtures/python
+    builders:
+      - auto
+      - python
+    expected: success
+  - id: go
+    context: fixtures/go
+    builders:
+      - auto
+      - go
+    expected: success
+  - id: java
+    context: fixtures/java
+    builders:
+      - auto
+      - java
+    expected: success
+  - id: dotnet
+    context: fixtures/dotnet
+    builders:
+      - auto
+      - dotnet
+    expected: success
+  - id: static
+    context: fixtures/static
+    builders:
+      - static
+    expected: success
+  - id: monorepo-web
+    context: monorepo/services/web
+    builders:
+      - node
+    expected: success
+  - id: compile-failure
+    context: failures/compile
+    builders:
+      - go
+    expected: build_failure
+    sentinel: intentionalCompileFailure
+  - id: detection-failure
+    context: failures/no-detect
+    builders:
+      - auto
+    expected: detection_failure
+  - id: noisy-log
+    context: failures/noisy
+    builders:
+      - node
+    expected: success
+    emittedBuildLines: 240

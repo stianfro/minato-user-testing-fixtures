@@ -1,0 +1,14 @@
+{
+  "name": "minato-noisy-log-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bounded build-log fixture for Minato tests",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "node emit.js",
+    "start": "node app.js"
+  }
+}

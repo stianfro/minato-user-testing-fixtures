@@ -1,0 +1,15 @@
+{
+  "name": "minato-monorepo-web-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nested Node service for Minato context directory tests",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "lint": "node --check app.js && node --check test/app.test.js",
+    "test": "node --test"
+  }
+}

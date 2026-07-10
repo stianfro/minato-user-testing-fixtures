@@ -1,0 +1,18 @@
+{
+  "name": "minato-primary-probe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bounded HTTP probe for black-box Minato tests",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "lint": "node --check src/database.js && node --check src/index.js && node --check src/server.js && node --check test/database.test.js && node --check test/server.test.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  }
+}

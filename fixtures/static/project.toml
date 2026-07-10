@@ -1,0 +1,15 @@
+[_]
+schema-version = "0.2"
+
+[project]
+id = "io.github.stianfro.minato-static-fixture"
+name = "Minato static builder fixture"
+version = "1.0.0"
+
+[[io.buildpacks.build.env]]
+name = "BP_WEB_SERVER"
+value = "nginx"
+
+[[io.buildpacks.build.env]]
+name = "BP_WEB_SERVER_ROOT"
+value = "public"
